@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/((?!assets/|privacidade\\.html|manifest\\.webmanifest).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

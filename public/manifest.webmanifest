@@ -1,0 +1,23 @@
+{
+  "name": "DevTempo Pro",
+  "short_name": "DevTempo",
+  "description": "Previsão do tempo com dados abertos da Open-Meteo: clima atual, próximas horas, até 15 dias, índice UV e qualidade do ar.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#07182E",
+  "theme_color": "#07182E",
+  "icons": [
+    {
+      "src": "/assets/icon.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/favicon.png",
+      "sizes": "64x64",
+      "type": "image/png"
+    }
+  ]
+}

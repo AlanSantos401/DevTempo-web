@@ -1,58 +1,63 @@
-/**
- * Informações principais do clima
- */
-export interface Main {
-  temp: number; // Temperatura atual em Celsius
-  feels_like: number; // Sensação térmica
-  temp_min: number; // Temperatura mínima
-  temp_max: number; // Temperatura máxima
-  humidity: number; // Umidade do ar em %
-  pressure: number; // Pressão atmosférica em hPa
-}
-
-/**
- * Descrição das condições climáticas
- */
-export interface Weather {
-  id: number; // ID da condição
-  main: string; // Tipo (Rain, Snow, Clear, etc)
-  description: string; // Descrição detalhada
-  icon: string; // Código do ícone (ex: "01d")
-}
-
-/**
- * Informações sobre o vento
- */
-export interface Wind {
-  speed: number; // Velocidade em m/s
-  deg: number; // Direção em graus
-}
-
-/**
- * Resposta completa da API do OpenWeather
- * Endpoint: /data/2.5/weather
- */
-export interface WeatherData {
+export interface City {
+  id: number | string;
   name: string;
-  coord: {
-    lat: number;
-    lon: number;
-  };
-  main: Main;
-  weather: Weather[];
-  wind: Wind;
-  dt: number;
-  sys: {
-    country: string;
-  };
-  cod: number;
+  admin1?: string;
+  country?: string;
+  countryCode?: string;
+  latitude: number;
+  longitude: number;
 }
 
+export interface CurrentWeather {
+  time: string;
+  temperature: number;
+  apparentTemperature: number;
+  humidity: number;
+  windSpeed: number;
+  windDirection: number;
+  weatherCode: number;
+  isDay: boolean;
+  precipitation: number;
+  pressure: number;
+  cloudCover: number;
+  uvIndex: number;
+}
 
-/**
- * Tipo para erro da API
- */
-export interface WeatherError {
-  cod: string | number;
-  message: string;
+export interface HourlyPoint {
+  time: string;
+  temperature: number;
+  apparentTemperature: number;
+  weatherCode: number;
+  precipitationProbability: number;
+  isDay: boolean;
+}
+
+export interface DailyPoint {
+  date: string;
+  weatherCode: number;
+  tempMax: number;
+  tempMin: number;
+  sunrise: string;
+  sunset: string;
+  uvIndexMax: number;
+  precipitationProbability: number;
+  windSpeedMax: number;
+}
+
+export interface AirQuality {
+  europeanAqi: number | null;
+  usAqi: number | null;
+  pm25: number | null;
+  pm10: number | null;
+}
+
+export interface WeatherSnapshot {
+  latitude: number;
+  longitude: number;
+  timezone: string;
+  current: CurrentWeather;
+  hourly: HourlyPoint[];
+  daily: DailyPoint[];
+  air: AirQuality | null;
+  fetchedAt: string;
 }

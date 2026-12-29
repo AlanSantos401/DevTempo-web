@@ -1,206 +1,216 @@
-import { useEffect, useState } from "react";
-import DailyForecast from "../components/DailyForecast";
-import HourlyForecast from "../components/HourlyForecast";
-import WeatherCard from "../components/Weather";
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+
+import { AirQualityCard } from '../components/AirQualityCard';
+import { DailyForecastCard } from '../components/DailyForecast';
+import { DesktopRail } from '../components/DesktopRail';
+import { HeaderBar } from '../components/HeaderBar';
+import { HeroWeather } from '../components/HeroWeather';
+import { HourlyForecast } from '../components/HourlyForecast';
+import { CurrentConditionsCard, PeriodSummaryCard } from '../components/InfoCards';
+import { LocationPill } from '../components/LocationPill';
+import { AboutDialog, MenuSheet } from '../components/MenuSheet';
+import { ErrorState, LoadingState } from '../components/MethodStates';
+import { PageScrollbar } from '../components/PageScrollbar';
+import { ScreenBackground } from '../components/ScreenBackground';
+import { SiteFooter } from '../components/SiteFooter';
+import { StatsBar } from '../components/StatsBar';
+import { TipCard } from '../components/TipCard';
+import { UvIndexCard } from '../components/UvIndexCard';
+import { useWeather } from '../hooks/useWeather';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import {
-  Container,
-  Header,
-  Logo,
-  Buscar,
-  Input,
-  Button,
-  Error,
-  HourlyDate,
-  DateView,
-  Loading,
-  ButtonVoltar
-} from "../styles/homeStyles";
-import type { WeatherData } from "../types/weather";
-import type {
-  HourlyForecastItem,
-  DailyForecastItem,
-} from "../types/forescat";
-import {
-  getCurrentWeather,
-  getForecast,
-  getDailyForecast,
-  getCurrentWeatherCoods,
-} from "../services/weatherService";
-import { useLocation } from "../services/useLocation";
-import { getWeatherBackground } from "../services/weatherBackground";
+  buildTip,
+  cityLabel,
+  describeWeather,
+  formatClock,
+} from '../utils/weather';
 
 export default function Home() {
-  const [city, setCity] = useState("");
-  const [weather, setWeather] = useState<WeatherData | null>(null);
-  const [hourlyForecast, setHourlyForecast] = useState<HourlyForecastItem[]>([]);
-  const [dailyForecast, setDailyForecast] = useState<DailyForecastItem[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [isSearchingCity, setIsSearchingCity] = useState(false);
-  const [currentTime, setCurrentTime] = useState(new Date())
+  const navigate = useNavigate();
+  const {
+    city,
+    data,
+    loading,
+    refreshing,
+    error,
+    refresh,
+    locateMe,
+  } = useWeather();
 
-  const { lat, lon } = useLocation();
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
 
-  const loadWeatherByCoords = async (lat: number, lon: number) => {
-    setLoading(true);
-    setError(null);
+  const [menuVisible, setMenuVisible] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
-    const weatherResult = await getCurrentWeatherCoods(lat, lon);
-
-    if (!weatherResult.success) {
-      setError(weatherResult.error);
-      setLoading(false);
-      return;
-    }
-
-    setWeather(weatherResult.data);
-
-    const forecastList = await getForecast(lat, lon);
-    setHourlyForecast(forecastList.slice(0, 6));
-    setDailyForecast(getDailyForecast(forecastList));
-
-    setLoading(false);
-  };
-
-
-  const handleSearchCity = async () => {
-    if (!city.trim()) return;
-
-    setLoading(true);
-    setError(null);
-    setIsSearchingCity(true);
-
-    const weatherResult = await getCurrentWeather(city);
-
-    if (!weatherResult.success) {
-      setError(weatherResult.error);
-      setCity("")
-      setLoading(false);
-      return;
-    }
-
-    setWeather(weatherResult.data);
-
-    const { lat, lon } = weatherResult.data.coord;
-    const forecastList = await getForecast(lat, lon);
-
-    setHourlyForecast(forecastList.slice(0, 6));
-    setDailyForecast(getDailyForecast(forecastList));
-
-    setCity("");
-    setLoading(false);
-  };
-
-
-  const handleBackToLocation = async () => {
-    if (lat === null || lon === null) return;
-
-    setIsSearchingCity(false);
-    await loadWeatherByCoords(lat, lon);
-  };
-
+  const hasData = Boolean(data);
+  const today = data?.daily[0];
+  const label = cityLabel(city);
 
   useEffect(() => {
-    if (lat !== null && lon !== null && !isSearchingCity) {
-      loadWeatherByCoords(lat, lon);
-    }
-  }, [lat, lon]);
+    document.title = 'DevTempo Pro · Previsão do Tempo';
+  }, []);
 
   useEffect(() => {
-    const time = setInterval(() => {
-      setCurrentTime(new Date());
-    }, 60000)
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 4500);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
 
-    return () => clearInterval(time)
-  }, [])
+  const openSearch = () => {
+    setMenuVisible(false);
+    navigate('/search');
+  };
 
-  const formattedDate = currentTime.toLocaleDateString("pt-BR", {
-    weekday: "long"
-  })
+  const handleLocate = async () => {
+    setLocating(true);
+    try {
+      await locateMe();
+      setMenuVisible(false);
+    } catch (locateError) {
+      setMenuVisible(false);
+      setNotice(
+        locateError instanceof Error
+          ? locateError.message
+          : 'Não foi possível obter sua localização.',
+      );
+    } finally {
+      setLocating(false);
+    }
+  };
 
-  const formattedTime = currentTime.toLocaleTimeString("pt-BR", {
-    hour: "2-digit",
-    minute: "2-digit"
-  })
+  const handleAbout = () => {
+    setMenuVisible(false);
+    setAboutOpen(true);
+  };
+
+  const condition = data
+    ? describeWeather(data.current.weatherCode, data.current.isDay).label
+    : '';
+
+  const tip =
+    data && today
+      ? buildTip({
+          uv: data.current.uvIndex,
+          temperature: data.current.temperature,
+          rainProbability: today.precipitationProbability,
+          code: data.current.weatherCode,
+        })
+      : '';
 
   return (
-    <Container
-      $background={
-        weather
-          ? getWeatherBackground(
-            weather.weather[0].main,
-            weather.weather[0].icon,
-            weather.weather[0].description
-          )
-          : "/assets/images/limpo.png"
-      }
-    >
-      
-      <Header>
-        <Logo>
-          <img src="/assets/images/logo.png" alt="logo" />
-        </Logo>
+    <div className="screen">
+      <ScreenBackground
+        code={data?.current.weatherCode ?? 2}
+        isDay={data?.current.isDay ?? true}
+      />
 
-        <Buscar>
-          <Input
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
-            placeholder="Buscar cidade..."
-            onKeyDown={(e) => e.key === "Enter" && handleSearchCity()}
-          />
-          <Button onClick={handleSearchCity}>🔍</Button>
-        </Buscar>
+      <div className="screen__content">
+        <HeaderBar
+          onMenu={() => setMenuVisible(true)}
+          onRefresh={refresh}
+          refreshing={refreshing}
+        />
 
-        {isSearchingCity || error ? (
-          <ButtonVoltar onClick={handleBackToLocation} title="Voltar para Minha localização">📍</ButtonVoltar>
-        ) : (
-          <HourlyDate>
-            <DateView >
-              {formattedDate}
-            </DateView>
-            <DateView>{formattedTime}</DateView>
-          </HourlyDate>
-        )}
-      </Header>
+        <main className="home">
+          {loading && !data ? (
+            <div className="state-wrap">
+              <LoadingState cityLabel={label} />
+            </div>
+          ) : error && !data ? (
+            <div className="state-wrap">
+              <ErrorState message={error} onRetry={refresh} />
+            </div>
+          ) : data && today ? (
+            <div className="home__layout fade-in">
+              <DesktopRail
+                locating={locating}
+                uvIndex={data.current.uvIndex}
+                air={data.air}
+                onSearch={openSearch}
+                onLocate={handleLocate}
+                onRefresh={refresh}
+                onAbout={() => setAboutOpen(true)}
+              />
 
-      
-      {loading && (
-        <Loading >
-          <p>Carregando...</p>
-        </Loading>
+              <div className="home__main">
+                <LocationPill label={label} onClick={openSearch} />
+
+                <HeroWeather current={data.current} condition={condition} />
+
+                <StatsBar
+                  humidity={data.current.humidity}
+                  windSpeed={data.current.windSpeed}
+                  sunrise={formatClock(today.sunrise)}
+                  sunset={formatClock(today.sunset)}
+                />
+
+                <HourlyForecast
+                  hours={data.hourly}
+                  limit={isDesktop ? 24 : 12}
+                />
+
+                <DailyForecastCard
+                  days={data.daily}
+                  showExtras={isDesktop}
+                  onSeeMore={() => navigate('/details')}
+                />
+
+                <div className="metrics-row">
+                  <UvIndexCard value={data.current.uvIndex} />
+                  <AirQualityCard air={data.air} />
+                </div>
+
+                <TipCard tip={tip} onClick={() => navigate('/details')} />
+
+                {error ? (
+                  <p className="stale-note">
+                    Sem conexão com o servidor. Exibindo a última atualização.
+                  </p>
+                ) : null}
+              </div>
+
+              <aside className="home__aside" aria-label="Informações extras">
+                <CurrentConditionsCard current={data.current} />
+                <PeriodSummaryCard daily={data.daily} />
+                {hasData && (
+                  <p className="aside-note">
+                    Previsão de até {data.daily.length} dias e próximas 24 horas na tela
+                    completa.
+                  </p>
+                )}
+              </aside>
+            </div>
+          ) : null}
+        </main>
+
+        <PageScrollbar />
+      </div>
+
+      <SiteFooter />
+
+      <MenuSheet
+        visible={menuVisible}
+        locating={locating}
+        onClose={() => setMenuVisible(false)}
+        onSearch={openSearch}
+        onLocate={handleLocate}
+        onRefresh={() => {
+          setMenuVisible(false);
+          refresh();
+        }}
+        onAbout={handleAbout}
+      />
+
+      <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
+
+      {notice && (
+        <div className="toast" role="status">
+          {notice}
+        </div>
       )}
-
-     
-      {!loading && error && (
-        <Error>
-
-          <p>{error}</p>
-
-          <button
-            onClick={handleBackToLocation}
-          >
-            Tentar novamente
-          </button>
-          <img
-            src="/assets/images/erro.png"
-            alt="Erro"
-          />
-        </Error>
-      )}
-
-      {!loading && !error && weather && (
-        <>
-          <WeatherCard weather={weather} />
-
-          {hourlyForecast.length > 0 && (
-            <HourlyForecast data={hourlyForecast} />
-          )}
-
-          {dailyForecast.length > 0 && (
-            <DailyForecast data={dailyForecast} />
-          )}
-        </>
-      )}
-    </Container>
+    </div>
   );
 }
