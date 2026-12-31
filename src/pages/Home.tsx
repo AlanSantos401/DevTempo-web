@@ -11,7 +11,6 @@ import { CurrentConditionsCard, PeriodSummaryCard } from '../components/InfoCard
 import { LocationPill } from '../components/LocationPill';
 import { AboutDialog, MenuSheet } from '../components/MenuSheet';
 import { ErrorState, LoadingState } from '../components/MethodStates';
-import { PageScrollbar } from '../components/PageScrollbar';
 import { ScreenBackground } from '../components/ScreenBackground';
 import { SiteFooter } from '../components/SiteFooter';
 import { StatsBar } from '../components/StatsBar';
@@ -158,6 +157,13 @@ export default function Home() {
                   onSeeMore={() => navigate('/details')}
                 />
 
+                {!isDesktop && (
+                  <div className="home__extras">
+                    <CurrentConditionsCard current={data.current} />
+                    <PeriodSummaryCard daily={data.daily} />
+                  </div>
+                )}
+
                 <div className="metrics-row">
                   <UvIndexCard value={data.current.uvIndex} />
                   <AirQualityCard air={data.air} />
@@ -172,21 +178,21 @@ export default function Home() {
                 ) : null}
               </div>
 
-              <aside className="home__aside" aria-label="Informações extras">
-                <CurrentConditionsCard current={data.current} />
-                <PeriodSummaryCard daily={data.daily} />
-                {hasData && (
-                  <p className="aside-note">
-                    Previsão de até {data.daily.length} dias e próximas 24 horas na tela
-                    completa.
-                  </p>
-                )}
-              </aside>
+              {isDesktop && (
+                <aside className="home__aside" aria-label="Informações extras">
+                  <CurrentConditionsCard current={data.current} />
+                  <PeriodSummaryCard daily={data.daily} />
+                  {hasData && (
+                    <p className="aside-note">
+                      Previsão de até {data.daily.length} dias e próximas 24 horas na tela
+                      completa.
+                    </p>
+                  )}
+                </aside>
+              )}
             </div>
           ) : null}
         </main>
-
-        <PageScrollbar />
       </div>
 
       <SiteFooter />

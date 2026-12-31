@@ -15,6 +15,65 @@ const CONSENT_KEYS = {
   id: 'dgx-consent-id',
 } as const;
 
+const CONSENT_STORAGE_KEY = 'dgx-cookie-decision';
+
+/** Hospedagens compartilhadas: o domínio raiz é sufixo público e o cookie seria rejeitado. */
+const SHARED_HOSTING_SUFFIXES = [
+  'vercel.app',
+  'netlify.app',
+  'netlify.com',
+  'github.io',
+  'gitlab.io',
+  'pages.dev',
+  'workers.dev',
+  'web.app',
+  'firebaseapp.com',
+  'appspot.com',
+  'onrender.com',
+  'surge.sh',
+  'herokuapp.com',
+  'glitch.me',
+  'fly.dev',
+  'cloudfront.net',
+  'azurewebsites.net',
+  'codeberg.page',
+  'r2.dev',
+  'deno.dev',
+  'lovable.app',
+];
+
+const MULTI_PART_SUFFIXES = [
+  'com.br',
+  'net.br',
+  'org.br',
+  'app.br',
+  'dev.br',
+  'art.br',
+  'blog.br',
+  'cloud.br',
+  'digital.br',
+  'co.uk',
+  'org.uk',
+  'me.uk',
+  'com.au',
+  'net.au',
+  'org.au',
+  'co.jp',
+  'ne.jp',
+  'com.mx',
+  'com.ar',
+  'com.co',
+  'com.pe',
+  'co.pt',
+  'com.pt',
+  'co.za',
+  'com.es',
+  'com.fr',
+  'com.it',
+  'co.in',
+  'com.tr',
+];
+
 interface ConsentDecision {
   analytics: boolean;
   marketing: boolean;
@@ -25,11 +84,22 @@ type ConsentAction = 'granted' | 'updated' | 'revoked';
 export function getCookieDomain(domain?: string): string {
   if (domain) return domain;
   if (typeof window === 'undefined') return '';
-  const host = window.location.hostname;
-  if (host === 'localhost' || /^[\d.]+$/.test(host)) return '';
+  const host = window.location.hostname.toLowerCase();
+  if (!host || host === 'localhost' || /^[\d.]+$/.test(host) || host.includes(':')) return '';
+  if (
+    SHARED_HOSTING_SUFFIXES.some(
+      (suffix) => host === suffix || host.endsWith(`.${suffix}`),
+    )
+  ) {
+    return '';
+  }
   const parts = host.split('.');
-  const take = host.endsWith('.com.br') ? 3 : 2;
-  if (parts.length < take) return '';
+  if (parts.length < 2) return '';
+  const suffix = MULTI_PART_SUFFIXES.find(
+    (item) => host === item || host.endsWith(`.${item}`),
+  );
+  const take = suffix ? suffix.split('.').length + 1 : 2;
+  if (parts.length <= take) return '';
   return '.' + parts.slice(-take).join('.');
 }
 
@@ -63,13 +133,43 @@ function fireGtagConsent(analytics: boolean, marketing: boolean) {
   }
 }
 
+function storeDecision(decision: ConsentDecision): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(
+      CONSENT_STORAGE_KEY,
+      JSON.stringify({ version: CONSENT_POLICY_VERSION, ...decision }),
+    );
+  } catch {
+    /* localStorage indisponível: o cookie continua sendo a fonte de verdade */
+  }
+}
+
+function hasStoredDecision(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const raw = window.localStorage.getItem(CONSENT_STORAGE_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as { version?: string };
+    return parsed.version === CONSENT_POLICY_VERSION;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Há decisão válida PARA A VERSÃO VIGENTE? Um cookie salvo em versão anterior
- * conta como ausência de decisão — o banner reabre.
+ * conta como ausência de decisão — o banner reabre. O localStorage serve de
+ * reserva quando o navegador bloqueia cookies (ex.: webview/iframe restrito).
  */
 export function hasCurrentDecision(): boolean {
-  if (!getCookie(CONSENT_KEYS.root)) return false;
-  return getCookie(CONSENT_KEYS.version) === CONSENT_POLICY_VERSION;
+  if (
+    getCookie(CONSENT_KEYS.root) &&
+    getCookie(CONSENT_KEYS.version) === CONSENT_POLICY_VERSION
+  ) {
+    return true;
+  }
+  return hasStoredDecision();
 }
 
 /** Chave opaca do titular. Não identifica pessoa — só amarra a trilha do consentimento. */
@@ -152,16 +252,30 @@ export function persistConsent(
         : 'granted';
 
   let consentKey = '';
+  const writeAll = (domain: string) => {
+    if (consentKey) setCookie(CONSENT_KEYS.id, consentKey, domain);
+    setCookie(CONSENT_KEYS.root, 'set', domain);
+    setCookie(CONSENT_KEYS.analytics, String(decision.analytics), domain);
+    setCookie(CONSENT_KEYS.marketing, String(decision.marketing), domain);
+    setCookie(CONSENT_KEYS.version, CONSENT_POLICY_VERSION, domain);
+  };
+
   try {
     consentKey = getOrCreateConsentKey(cookieDomain);
-    setCookie(CONSENT_KEYS.root, 'set', cookieDomain);
-    setCookie(CONSENT_KEYS.analytics, String(decision.analytics), cookieDomain);
-    setCookie(CONSENT_KEYS.marketing, String(decision.marketing), cookieDomain);
-    setCookie(CONSENT_KEYS.version, CONSENT_POLICY_VERSION, cookieDomain);
+    writeAll(cookieDomain);
+    // Se o navegador rejeitou o domínio derivado (sufixo público ou
+    // configuração restritiva), regrava no host atual para persistir a decisão.
+    if (
+      getCookie(CONSENT_KEYS.root) !== 'set' ||
+      getCookie(CONSENT_KEYS.version) !== CONSENT_POLICY_VERSION
+    ) {
+      writeAll('');
+    }
     fireGtagConsent(decision.analytics, decision.marketing);
   } catch {
     /* noop */
   }
 
+  storeDecision(decision);
   if (consentKey) recordConsent(decision, action, consentKey, options);
 }

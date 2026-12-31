@@ -39,15 +39,6 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
-.cookies-banner__panel::-webkit-scrollbar {
-  width: 6px;
-}
-
-.cookies-banner__panel::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-}
-
 .cookies-banner__row {
   display: flex;
   align-items: center;

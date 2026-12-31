@@ -4,7 +4,7 @@ Versão web do aplicativo **DevTempo Pro**, com o mesmo visual, dados e funciona
 
 Os dados vêm da [Open-Meteo](https://open-meteo.com/) (clima atual, previsão por hora, até 15 dias, índice UV, qualidade do ar e busca de cidades). Não precisa de chave de API nem de arquivo `.env`.
 
-**Última atualização:** 29 de dezembro de 2026
+**Última atualização:** 30 de dezembro de 2026
 
 ---
 
@@ -45,7 +45,7 @@ Acesse a URL mostrada pelo Vite (normalmente `http://localhost:5173`).
 - Tipografia Poppins (self-hosted via `@fontsource/poppins`) e cards de vidro (glassmorphism).
 - Menu em folha inferior com “Sobre o site”, créditos da Open-Meteo e diálogo “Sobre”.
 - Rodapé único estilo portfólio (Alan dos Santos · redes sociais · direitos reservados).
-- Barra de rolagem fina e customizada que passa por trás do cabeçalho e do rodapé.
+- Rolagem normal com a barra de rolagem oculta (sem barra visível).
 - Banner de consentimento de cookies (LGPD) + página de Política de Privacidade.
 
 ## Extras da versão web
@@ -53,6 +53,9 @@ Acesse a URL mostrada pelo Vite (normalmente `http://localhost:5173`).
 - Layout em duas colunas no desktop, com coluna lateral fixa:
   - **Condições atuais**: pressão, nebulosidade, direção e velocidade do vento, umidade e chuva agora.
   - **Resumo dos próximos 15 dias**: menor mínima, maior máxima, média das máximas, dias com chuva ≥ 50%, dia mais quente e dia mais chuvoso.
+- **Condições atuais** e **Resumo dos próximos 15 dias**:
+  - No desktop (≥ 1024px) ficam na coluna lateral fixa.
+  - No celular e no tablet ficam logo abaixo de “Previsão para os próximos dias”, antes dos cards de Índice UV/Qualidade do Ar.
 - Busca rápida no cabeçalho em telas grandes.
 - Tabela de 15 dias com colunas extras de vento máximo, UV máximo e condição de cada dia.
 - Pré-visualização hora a hora com 24 horas no desktop (12 no celular/tablet).
@@ -78,7 +81,8 @@ Acesse a URL mostrada pelo Vite (normalmente `http://localhost:5173`).
   - Renderizado globalmente em `src/App.tsx` (aparece em `/`, `/details` e `/search`).
 - **`public/privacidade.html`**: Política de Privacidade do site (adaptada do `DevTempo-Pro`), linkada pelo banner em `/privacidade.html`.
 - Atualmente o site **não carrega** GA4/Google Ads; o Consent Mode v2 e o registro de consentimento já estão prontos para quando forem integrados.
-- Em produção, os cookies são gravados no domínio raiz derivado automaticamente (ex.: `.seudominio.com.br`); em `localhost`/IP ficam sem atributo `domain`.
+- Em produção, os cookies são gravados no domínio raiz derivado automaticamente em domínio próprio (ex.: `.seudominio.com.br`); em `localhost`/IP e em hospedagens compartilhadas (`*.vercel.app`, `*.netlify.app`, `*.surge.sh`, `*.github.io` etc.) ficam no host atual (host-only), pois esses sufixos são públicos e o navegador rejeitaria o cookie. Se o domínio derivado for rejeitado, o código regrava no host atual.
+- A decisão também fica em `localStorage` (`dgx-cookie-decision`) como reserva para quando o navegador bloqueia cookies; o banner aparece só na primeira visita e não reaparece nos carregamentos seguintes (reabertura apenas via `dgx:open-cookies`).
 
 ## Estrutura
 
@@ -89,7 +93,7 @@ public/
   privacidade.html   # Política de Privacidade (estática)
 src/
   pages/             # Home, Details, Search
-  components/        # HeaderBar, HeroWeather, HourlyForecast, DailyForecast, UvGauge, InfoCards, SiteFooter, MenuSheet, PageScrollbar, WeatherGlyph...
+  components/        # HeaderBar, HeroWeather, HourlyForecast, DailyForecast, UvGauge, InfoCards, SiteFooter, MenuSheet, WeatherGlyph...
   context/           # WeatherContext (cidade, dados, erro, refresh, localização)
   cookies/           # banner LGPD, consentCore, gtag e tipos
   services/          # openMeteo.ts (previsão, qualidade do ar e geocodificação)
@@ -123,6 +127,16 @@ React 19 · Vite 7 · TypeScript · React Router · @mdi/js · @fontsource/poppi
 ## Histórico de atualizações
 
 > Ao concluir uma alteração, adicione uma entrada no topo desta seção com a data e o que mudou (arquivos, comportamento e validações executadas).
+
+### 30/12/2026 — Barra de rolagem oculta, cards no celular e persistência dos cookies
+
+- **Barras de rolagem**: removido o componente `PageScrollbar` (`src/components/PageScrollbar.tsx`, imports/JSX em `Home`, `Details` e `Search` e CSS `.page-scrollbar*`), que desenhava uma barra própria; a barra nativa foi ocultada globalmente em `global.css` (`scrollbar-width: none`, `-ms-overflow-style: none` e `::-webkit-scrollbar` com `display: none`/largura 0), mantendo a rolagem normal. `body` passou de `overflow-x: hidden` para `overflow-x: clip` para não criar um segundo contêiner de rolagem. As regras de scrollbar do painel de cookies também foram removidas.
+- **Celular/tablet — Condições atuais e Resumo dos próximos 15 dias**: em `Home.tsx`, quando a tela tem menos de 1024px, os cards `CurrentConditionsCard` e `PeriodSummaryCard` são renderizados em `.home__extras` logo abaixo de “Previsão para os próximos dias” (antes dos cards de UV/Qualidade do Ar). No desktop continuam na coluna lateral `.home__aside`. Estilo `.home__extras` adicionado em `global.css`.
+- **Banner de cookies aparecendo em todo carregamento**: corrigida a persistência em `src/cookies/consentCore.ts`.
+  - `getCookieDomain` agora retorna domínio host-only (`''`) para sufixos públicos de hospedagem compartilhada (`vercel.app`, `netlify.app`, `surge.sh`, `github.io`, `pages.dev`, `web.app`, etc.) e trata sufixos com duas partes (`.com.br`, `.co.uk` etc.); antes derivava `.vercel.app`, que o navegador rejeita.
+  - `persistConsent` verifica se os cookies foram realmente gravados e, se o domínio derivado falhar, regrava no host atual.
+  - Decisão também salva em `localStorage` (`dgx-cookie-decision`) como reserva quando cookies estão bloqueados; `hasCurrentDecision` consulta cookie e localStorage.
+- **Validação**: `npm run typecheck`, `npm run lint` e `npm run build` passaram. Testado no Chrome: celular 390×844 e tablet 820×1180 exibem os dois cards abaixo da previsão (sem overflow horizontal) e desktop 1440×900 mantém na lateral; rolagem funciona (`scrollY` altera) sem `.page-scrollbar` e com `scrollbar-width: none`; em host compartilhado `devtempo-web.surge.sh` (simulado) o banner aparece só na primeira visita, grava cookies host-only e localStorage, some no reload, permanece oculto com cookies limpos e reabre via `dgx:open-cookies`; sem erros no console.
 
 ### 29/12/2026 — Rodapé: hover azul e ícone de portfólio
 

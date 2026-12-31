@@ -18,7 +18,6 @@ import { Icon } from '../components/Icon';
 import { CurrentConditionsCard, PeriodSummaryCard } from '../components/InfoCards';
 import { ErrorState, LoadingState } from '../components/MethodStates';
 import { PageHeader } from '../components/PageHeader';
-import { PageScrollbar } from '../components/PageScrollbar';
 import { ScreenBackground } from '../components/ScreenBackground';
 import { SectionTitle } from '../components/SectionTitle';
 import { SiteFooter } from '../components/SiteFooter';
@@ -306,8 +305,6 @@ export default function Details() {
             </div>
           ) : null}
         </main>
-
-        <PageScrollbar />
       </div>
 
       <SiteFooter />

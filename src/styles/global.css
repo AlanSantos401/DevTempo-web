@@ -37,11 +37,17 @@ body,
 
 html {
   scroll-behavior: smooth;
+}
+
+html,
+body {
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
 
-html::-webkit-scrollbar {
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+*::-webkit-scrollbar {
   display: none;
   width: 0;
   height: 0;
@@ -54,7 +60,7 @@ body {
   background: var(--bg-bottom);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 h1,
@@ -513,6 +519,13 @@ svg {
 
 .home__aside {
   display: none;
+}
+
+.home__extras {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0 16px;
 }
 
 .home__main > .stats-bar,
@@ -2334,36 +2347,8 @@ svg {
   }
 }
 
-/* ---------- page scrollbar ---------- */
-
-.page-scrollbar {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 20;
-  width: 6px;
-  pointer-events: none;
-}
-
-.page-scrollbar__thumb {
-  position: absolute;
-  top: 0;
-  right: 1px;
-  width: 3px;
-  border-radius: 999px;
-  background: rgba(169, 193, 221, 0.45);
-  opacity: 0;
-  transition: opacity 0.35s ease;
-  will-change: transform, opacity;
-}
-
-.page-scrollbar.is-visible .page-scrollbar__thumb {
-  opacity: 1;
-}
-
 /* =====================================================================
-   Responsive — tablet
+   Responsive - tablet
    ===================================================================== */
 
 @media (min-width: 640px) {

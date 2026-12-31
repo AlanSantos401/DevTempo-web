@@ -14,7 +14,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { GlassCard } from '../components/GlassCard';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
-import { PageScrollbar } from '../components/PageScrollbar';
 import { SectionTitle } from '../components/SectionTitle';
 import { ScreenBackground } from '../components/ScreenBackground';
 import { SiteFooter } from '../components/SiteFooter';
@@ -365,8 +364,6 @@ export default function Search() {
             A previsão usa dados abertos da Open-Meteo, sem necessidade de chave de API.
           </p>
         </main>
-
-        <PageScrollbar />
       </div>
 
       <SiteFooter />
